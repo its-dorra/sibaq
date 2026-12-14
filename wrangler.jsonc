@@ -1,0 +1,47 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "sibaq",
+	"compatibility_date": "2025-09-02",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"main": "src/server/worker.ts",
+	"vars": {
+		"APP_TIMEZONE": "Africa/Algiers",
+	},
+	"triggers": {
+		"crons": [
+			"* * * * *"
+		],
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sibaq-db",
+			"migrations_dir": "src/server/db/migrations",
+			"database_id": "88bd9f3c-6004-4222-b1bf-e710e3e59338",
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA_BUCKET",
+			"bucket_name": "sibaq-media",
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "COMPETITION_DO",
+				"class_name": "CompetitionDurableObject",
+			},
+		],
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"CompetitionDurableObject"
+			],
+		},
+	],
+}

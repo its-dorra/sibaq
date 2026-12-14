@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796659649694,
+      "tag": "0000_adorable_captain_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796723986569,
+      "tag": "0001_realtime_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796725374468,
+      "tag": "0002_history_cursor_index",
+      "breakpoints": true
+    }
+  ]
+}

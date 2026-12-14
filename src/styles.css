@@ -1,0 +1,184 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap');
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f5f6f3;
+  --foreground: #19231f;
+  --card: #ffffff;
+  --card-foreground: #19231f;
+  --popover: #ffffff;
+  --popover-foreground: #19231f;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #e9efeb;
+  --secondary-foreground: #26342e;
+  --muted: #edf1ee;
+  --muted-foreground: #59665f;
+  --accent: #e5f1ee;
+  --accent-foreground: #134e4a;
+  --destructive: #c2413b;
+  --destructive-foreground: #ffffff;
+  --border: #dce4df;
+  --input: #dce4df;
+  --ring: #0f766e;
+  --chart-1: #0f766e;
+  --chart-2: #c99a3b;
+  --chart-3: #68756e;
+  --chart-4: #a4b0a9;
+  --chart-5: #7d6451;
+  --radius: 0.75rem;
+  --sidebar: #f8faf8;
+  --sidebar-foreground: #19231f;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5f1ee;
+  --sidebar-accent-foreground: #134e4a;
+  --sidebar-border: #dce4df;
+  --sidebar-ring: #0f766e;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #151a18;
+  --foreground: #edf3ef;
+  --card: #1d2420;
+  --card-foreground: #edf3ef;
+  --popover: #1d2420;
+  --popover-foreground: #edf3ef;
+  --primary: #74b9aa;
+  --primary-foreground: #10231e;
+  --secondary: #29312d;
+  --secondary-foreground: #e3ebe6;
+  --muted: #242c28;
+  --muted-foreground: #aab8b0;
+  --accent: #263833;
+  --accent-foreground: #d7eee8;
+  --destructive: #ef7770;
+  --destructive-foreground: #2a1110;
+  --border: #39433e;
+  --input: #39433e;
+  --ring: #74b9aa;
+  --chart-1: #74b9aa;
+  --chart-2: #e0b75f;
+  --chart-3: #aab8b0;
+  --chart-4: #718078;
+  --chart-5: #c29a7a;
+  --sidebar: #1a201d;
+  --sidebar-foreground: #edf3ef;
+  --sidebar-primary: #74b9aa;
+  --sidebar-primary-foreground: #10231e;
+  --sidebar-accent: #263833;
+  --sidebar-accent-foreground: #d7eee8;
+  --sidebar-border: #39433e;
+  --sidebar-ring: #74b9aa;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.7;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+svg.lucide {
+  stroke-width: 1.75;
+}
+
+code {
+  font-size: 0.9em;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+
+pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.prose pre {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #1d2420;
+  color: #edf3ef;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

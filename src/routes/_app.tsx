@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { ErrorAlert, RouteErrorView } from '#/components/ui/error-alert'
+import { Toaster } from '#/components/ui/sonner'
 import { ThemeSwitcher } from '#/components/theme-provider'
 import { useLogout } from '#/features/auth/hooks/use-auth-mutations'
 import { currentUserQueryOptions } from '#/features/auth/query-options'
@@ -53,7 +54,7 @@ export const Route = createFileRoute('/_app')({
 function AppLayout() {
   const { user } = useRouteContext({ from: '/_app' })
   return (
-    <CompetitionSocketProvider userId={user.id}>
+    <CompetitionSocketProvider userId={user.id} userRole={user.role}>
       <AppShell />
     </CompetitionSocketProvider>
   )
@@ -186,6 +187,7 @@ function AppShell() {
         )}
         <Outlet />
       </main>
+      <Toaster />
 
       <nav
         aria-label="التنقل السفلي"

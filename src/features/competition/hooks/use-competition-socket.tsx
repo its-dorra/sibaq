@@ -8,6 +8,9 @@ import {
   type ReactNode,
 } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { formatArabicNumber } from '#/lib/format'
 import type {
   ActiveQuestionDTO,
   ConnectedPlayer,
@@ -32,12 +35,15 @@ const CompetitionSocketContext = createContext<CompetitionLiveState | null>(
 
 export function CompetitionSocketProvider({
   userId,
+  userRole,
   children,
 }: {
   userId: string
+  userRole: 'manager' | 'player'
   children: ReactNode
 }) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const wsRef = useRef<WebSocket | null>(null)
   const snapshotReadyRef = useRef(false)
   const pendingDraftRef = useRef<PendingDraft | null>(null)
@@ -208,6 +214,27 @@ export function CompetitionSocketProvider({
                   ? 'انتهى السؤال قبل تأكيد حفظ آخر تعديل للمسودة.'
                   : closeMessage,
               )
+              const pendingCount = data.pendingSubmissionsCount ?? 0
+              if (
+                userRole === 'manager' &&
+                data.reason !== 'cancelled' &&
+                data.questionType === 'open_ended' &&
+                pendingCount > 0
+              ) {
+                toast.info(
+                  pendingCount === 1
+                    ? 'أرسل لاعب إجابة على السؤال المفتوح وبانتظار التقييم'
+                    : `أرسل ${formatArabicNumber(pendingCount)} لاعبين إجابات على السؤال المفتوح وبانتظار التقييم`,
+                  {
+                    action: {
+                      label: 'الانتقال إلى التقييم',
+                      onClick: () => {
+                        void navigate({ to: '/manage/evaluations' })
+                      },
+                    },
+                  },
+                )
+              }
               void queryClient.invalidateQueries({ queryKey: ['questions'] })
               void queryClient.invalidateQueries({ queryKey: ['submissions'] })
               void queryClient.invalidateQueries({ queryKey: ['evaluations'] })
@@ -279,6 +306,21 @@ export function CompetitionSocketProvider({
               break
             }
             case 'submission:evaluated': {
+              if (userRole === 'player' && data.userId === userId) {
+                toast.success(
+                  typeof data.totalPoints === 'number'
+                    ? `تم تقييم إجابتك: حصلت على ${formatArabicNumber(data.totalPoints)} نقطة`
+                    : 'تم تقييم إجابتك',
+                  {
+                    action: {
+                      label: 'عرض السجل',
+                      onClick: () => {
+                        void navigate({ to: '/history' })
+                      },
+                    },
+                  },
+                )
+              }
               void queryClient.invalidateQueries({ queryKey: ['rankings'] })
               void queryClient.invalidateQueries({ queryKey: ['history'] })
               void queryClient.invalidateQueries({ queryKey: ['evaluations'] })
@@ -340,7 +382,7 @@ export function CompetitionSocketProvider({
       snapshotReadyRef.current = false
       wsRef.current?.close()
     }
-  }, [queryClient, userId])
+  }, [navigate, queryClient, userId, userRole])
 
   const sendDraft = useCallback(
     (questionId: string, payload: DraftAnswerPayload) => {

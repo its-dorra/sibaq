@@ -241,6 +241,7 @@ export async function saveSubmissionEvaluation(
             payload: sql<string>`${JSON.stringify({
               questionId: sub.questionId,
               userId: sub.userId,
+              totalPoints,
             })}`.as('payload'),
             attempts: sql<number>`0`.as('attempts'),
             nextAttemptAt: sql<number>`${eventNow}`.as('next_attempt_at'),

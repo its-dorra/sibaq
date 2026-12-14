@@ -104,6 +104,7 @@ export type ServerWsEvent =
       questionId: string
       reason: 'expired' | 'cancelled' | 'manual' | 'all-submitted'
       questionType: QuestionType
+      pendingSubmissionsCount?: number
     }
   | { type: 'player:joined'; player: ConnectedPlayer }
   | { type: 'player:left'; userId: string }
@@ -120,7 +121,12 @@ export type ServerWsEvent =
       userId: string
       username: string
     }
-  | { type: 'submission:evaluated'; questionId: string; userId: string }
+  | {
+      type: 'submission:evaluated'
+      questionId: string
+      userId: string
+      totalPoints?: number
+    }
   | { type: 'evaluation:completed'; questionId: string }
   | {
       type: 'question:score-revoked'

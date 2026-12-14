@@ -1291,6 +1291,7 @@ describe('End-to-end DB & Business Logic Integration', () => {
     expect(JSON.parse(submissionEvaluatedEvent.payload)).toEqual({
       questionId: q.id,
       userId: 'p1',
+      totalPoints: 10,
     })
     let deliveredEvaluation: { questionId: string; userId: string } | null =
       null
@@ -1308,7 +1309,11 @@ describe('End-to-end DB & Business Logic Integration', () => {
       },
       { eventId: submissionEvaluatedEventId },
     )
-    expect(deliveredEvaluation).toEqual({ questionId: q.id, userId: 'p1' })
+    expect(deliveredEvaluation).toEqual({
+      questionId: q.id,
+      userId: 'p1',
+      totalPoints: 10,
+    })
 
     const otherEval = await saveSubmissionEvaluation(
       {
@@ -1422,5 +1427,123 @@ describe('End-to-end DB & Business Logic Integration', () => {
     })
     expect(playerHistoryAfterReevaluation.items[0].submission?.answers[0])
       .toMatchObject({ isCorrect: false, pointsAwarded: 0 })
+  })
+
+  test('open-ended closure reports pending submission count and evaluation outbox includes totalPoints', async () => {
+    await seedUser(db, { id: 'm1', username: 'admin', name: 'المدير' })
+    await promoteUserToManagerAndInitCompetition('m1', db)
+    await seedUser(db, { id: 'p1', username: 'ali', name: 'علي' })
+
+    const openQ = await insertDraftQuestion(
+      {
+        type: 'open_ended',
+        content: 'ما عاصمة الجزائر؟',
+        timeLimitSeconds: 60,
+        requiredAnswersCount: 1,
+        allowMultipleCorrect: false,
+        pointsPerCorrect: 5,
+        rerankScoringMethod: 'exact_position',
+        rerankMaxPoints: 10,
+        options: [],
+        mediaFileIds: [],
+      },
+      db,
+    )
+    await activateQuestionInDb(openQ.id, db)
+    const submission = await submitPlayerAnswerInDb(
+      {
+        questionId: openQ.id,
+        userId: 'p1',
+        username: 'ali',
+        payload: { type: 'open_ended', textAnswers: ['الجزائر'] },
+      },
+      db,
+    )
+
+    const closedOpen = await closeQuestionInDb(
+      { questionId: openQ.id, reason: 'manual' },
+      db,
+    )
+    expect(closedOpen).toMatchObject({
+      status: 'evaluating',
+      changed: true,
+      pendingSubmissionsCount: 1,
+    })
+
+    const mcqQ = await insertDraftQuestion(
+      {
+        type: 'mcq',
+        content: 'اختر الإجابة الصحيحة',
+        timeLimitSeconds: 60,
+        requiredAnswersCount: 1,
+        allowMultipleCorrect: false,
+        pointsPerCorrect: 2,
+        rerankScoringMethod: 'exact_position',
+        rerankMaxPoints: 10,
+        options: [
+          { text: 'نعم', isCorrect: true },
+          { text: 'لا', isCorrect: false },
+        ],
+        mediaFileIds: [],
+      },
+      db,
+    )
+    await activateQuestionInDb(mcqQ.id, db)
+    const closedMcq = await closeQuestionInDb(
+      { questionId: mcqQ.id, reason: 'expired' },
+      db,
+    )
+    expect(closedMcq).toMatchObject({
+      status: 'completed',
+      changed: true,
+      pendingSubmissionsCount: 0,
+    })
+
+    const pending = await listPendingEvaluations({ page: 1, pageSize: 10 }, db)
+    const targetSub = pending.items[0]?.submissions.find(
+      (s) => s.submissionId === submission.submissionId,
+    )
+    if (!targetSub) throw new Error('Expected pending submission')
+
+    await saveSubmissionEvaluation(
+      {
+        evaluatorId: 'm1',
+        data: {
+          submissionId: targetSub.submissionId,
+          marks: [
+            {
+              submissionAnswerId: targetSub.answers[0].id,
+              isCorrect: true,
+              pointsAwarded: 5,
+            },
+          ],
+        },
+      },
+      db,
+    )
+
+    const deliveredEvaluations: Array<{
+      questionId: string
+      userId: string
+      totalPoints?: number
+    }> = []
+    await dispatchRealtimeOutbox(db, {
+      publishQuestion: async () => {},
+      markSubmitted: async () => {},
+      notifySubmissionEvaluated: async (params) => {
+        deliveredEvaluations.push(params)
+      },
+      notifyEvaluationCompleted: async () => {},
+      notifyQuestionScoreRevoked: async () => {},
+      kickPlayer: async () => {},
+    })
+
+    expect(deliveredEvaluations).toEqual([
+      {
+        questionId: openQ.id,
+        userId: 'p1',
+        totalPoints: 5,
+      },
+    ])
   })
 })

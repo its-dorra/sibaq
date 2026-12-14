@@ -215,7 +215,7 @@ export class CompetitionDurableObject extends DurableObject<Env> {
       }
     }
 
-    await closeQuestionInDb(
+    const closeResult = await closeQuestionInDb(
       {
         questionId,
         reason: reason === "cancelled" ? "cancelled" : "manual",
@@ -254,6 +254,7 @@ export class CompetitionDurableObject extends DurableObject<Env> {
       questionId,
       reason: reason === "all-submitted" ? "all-submitted" : reason,
       questionType: persistedQuestion.type,
+      pendingSubmissionsCount: closeResult.pendingSubmissionsCount,
     });
   }
 
@@ -287,11 +288,13 @@ export class CompetitionDurableObject extends DurableObject<Env> {
   async notifySubmissionEvaluated(params: {
     questionId: string;
     userId: string;
+    totalPoints?: number;
   }): Promise<void> {
     this.broadcast({
       type: "submission:evaluated",
       questionId: params.questionId,
       userId: params.userId,
+      totalPoints: params.totalPoints,
     });
   }
 

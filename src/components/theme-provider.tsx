@@ -72,6 +72,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
+export function useThemePreference(): ThemePreference {
+  const context = useContext(ThemeContext)
+  return context?.preference ?? 'system'
+}
+
 export function ThemeSwitcher() {
   const context = useContext(ThemeContext)
   if (!context) {

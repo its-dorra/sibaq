@@ -526,16 +526,25 @@ export async function closeQuestionInDb(
 
   if (!question) throw new Error('السؤال غير موجود')
   if (params.reason !== 'cancelled' && question.status !== 'active') {
-    return { status: question.status, changed: false }
+    return {
+      status: question.status,
+      changed: false,
+      pendingSubmissionsCount: 0,
+    }
   }
   if (question.status === 'cancelled') {
-    return { status: question.status, changed: false }
+    return {
+      status: question.status,
+      changed: false,
+      pendingSubmissionsCount: 0,
+    }
   }
   if (params.reason === 'cancelled' && question.status === 'draft') {
     throw new Error('لا يمكن إلغاء سؤال لم يُنشر')
   }
 
   let status: 'cancelled' | 'completed' | 'evaluating'
+  let pendingSubmissionsCount = 0
   if (params.reason === 'cancelled') {
     status = 'cancelled'
   } else if (question.type === 'open_ended') {
@@ -548,7 +557,8 @@ export async function closeQuestionInDb(
           eq(submissions.evaluationStatus, 'pending'),
         ),
       )
-    status = Number(pending?.total ?? 0) > 0 ? 'evaluating' : 'completed'
+    pendingSubmissionsCount = Number(pending?.total ?? 0)
+    status = pendingSubmissionsCount > 0 ? 'evaluating' : 'completed'
   } else {
     status = 'completed'
   }
@@ -643,6 +653,7 @@ export async function closeQuestionInDb(
   return {
     status: closedQuestion?.status ?? status,
     changed: closedQuestion?.closedAt?.getTime() === now.getTime(),
+    pendingSubmissionsCount,
   }
 }
 

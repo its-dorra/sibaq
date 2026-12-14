@@ -15,6 +15,7 @@ interface RealtimeDeliveryTarget {
   notifySubmissionEvaluated(params: {
     questionId: string
     userId: string
+    totalPoints?: number
   }): Promise<void>
   notifyEvaluationCompleted(questionId: string): Promise<void>
   notifyQuestionScoreRevoked(params: {
@@ -68,6 +69,7 @@ const submissionCreatedSchema = z.object({
 const submissionEvaluatedSchema = z.object({
   questionId: z.string(),
   userId: z.string(),
+  totalPoints: z.number().optional(),
 })
 
 const evaluationCompletedSchema = z.object({

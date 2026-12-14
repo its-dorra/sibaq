@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { Database as BunSqlite } from 'bun:sqlite'
+import { hashPassword, verifyPassword } from 'better-auth/crypto'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { eq, sql } from 'drizzle-orm'
 
@@ -20,7 +21,7 @@ const {
   queryPlayerAutoGradedResult,
   queryPlayerHistory,
 } = await import('./history.queries')
-const { kickPlayerInDb, listRegisteredPlayers } =
+const { kickPlayerInDb, listRegisteredPlayers, resetPlayerPasswordInDb } =
   await import('./player.queries')
 const {
   activateQuestionInDb,
@@ -183,6 +184,58 @@ describe('End-to-end DB & Business Logic Integration', () => {
     expect(kickedUserIds[0]).toBe('p2')
 
     await expect(kickPlayerInDb('m1', db)).rejects.toThrow()
+  })
+
+  test('manager resets player password and invalidates existing sessions', async () => {
+    await seedUser(db, { id: 'm1', username: 'admin', name: 'المدير' })
+    await promoteUserToManagerAndInitCompetition('m1', db)
+    await seedUser(db, { id: 'p1', username: 'ali', name: 'علي' })
+
+    const oldHash = await hashPassword('oldpass123')
+    const now = new Date()
+    await db.insert(schema.account).values({
+      id: 'acc-p1',
+      accountId: 'p1',
+      providerId: 'credential',
+      userId: 'p1',
+      password: oldHash,
+      createdAt: now,
+      updatedAt: now,
+    })
+    await db.insert(schema.session).values({
+      id: 'sess-p1',
+      token: 'tok-p1',
+      userId: 'p1',
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    const newHash = await hashPassword('newpass123')
+    await resetPlayerPasswordInDb('p1', newHash, db)
+
+    const [updatedAccount] = await db
+      .select({ password: schema.account.password })
+      .from(schema.account)
+      .where(eq(schema.account.userId, 'p1'))
+    expect(updatedAccount.password).toBe(newHash)
+    expect(
+      await verifyPassword({ hash: updatedAccount.password!, password: 'newpass123' }),
+    ).toBe(true)
+    expect(
+      await verifyPassword({ hash: updatedAccount.password!, password: 'oldpass123' }),
+    ).toBe(false)
+
+    const sessionsAfter = await db
+      .select()
+      .from(schema.session)
+      .where(eq(schema.session.userId, 'p1'))
+    expect(sessionsAfter).toHaveLength(0)
+
+    await expect(resetPlayerPasswordInDb('m1', newHash, db)).rejects.toThrow()
+    await expect(
+      resetPlayerPasswordInDb('missing', newHash, db),
+    ).rejects.toThrow()
   })
 
   test('question lifecycle: draft, edit, delete, publish, single-active guard', async () => {

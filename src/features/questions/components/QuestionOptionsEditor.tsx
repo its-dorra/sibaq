@@ -114,30 +114,26 @@ export function QuestionOptionsEditor({
                 }
               />
 
-              {type === 'reranking' && (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => moveOption(index, -1)}
-                    disabled={index === 0}
-                    aria-label={`نقل الخيار ${optionNumber} للأعلى`}
-                  >
-                    <ArrowUp className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => moveOption(index, 1)}
-                    disabled={index === options.length - 1}
-                    aria-label={`نقل الخيار ${optionNumber} للأسفل`}
-                  >
-                    <ArrowDown className="h-4 w-4" />
-                  </Button>
-                </>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => moveOption(index, -1)}
+                disabled={index === 0}
+                aria-label={`نقل الخيار ${optionNumber} للأعلى`}
+              >
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => moveOption(index, 1)}
+                disabled={index === options.length - 1}
+                aria-label={`نقل الخيار ${optionNumber} للأسفل`}
+              >
+                <ArrowDown className="h-4 w-4" />
+              </Button>
 
               <Button
                 type="button"

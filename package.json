@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
+    "generate-routes": "tsr generate",
+    "cf-typegen": "wrangler types",
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "bun run build && wrangler deploy",
@@ -56,6 +57,7 @@
     "@rolldown/plugin-babel": "^0.2.3",
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "0.8.7",
+    "@tanstack/router-cli": "^1.168.2",
     "@types/better-sqlite3": "^7.6.0",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",

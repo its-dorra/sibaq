@@ -2,6 +2,7 @@ import { and, count, desc, eq } from 'drizzle-orm'
 import type { PaginationInput } from '#/schemas/pagination.schema'
 import { executeD1Batch, getDb, type Database } from '#/server/db'
 import {
+  account as accountTable,
   realtimeOutbox,
   session as sessionTable,
   user as userTable,
@@ -87,4 +88,52 @@ export async function kickPlayerInDb(
       }),
   ])
   return { eventId }
+}
+
+export async function resetPlayerPasswordInDb(
+  userId: string,
+  passwordHash: string,
+  db: Database = getDb(),
+) {
+  const [target] = await db
+    .select({
+      id: userTable.id,
+      role: userTable.role,
+    })
+    .from(userTable)
+    .where(eq(userTable.id, userId))
+    .limit(1)
+
+  if (!target || target.role !== 'player') {
+    throw new Error('لا يمكن إعادة تعيين كلمة مرور هذا الحساب')
+  }
+
+  const [credentialAccount] = await db
+    .select({ id: accountTable.id })
+    .from(accountTable)
+    .where(
+      and(
+        eq(accountTable.userId, userId),
+        eq(accountTable.providerId, 'credential'),
+      ),
+    )
+    .limit(1)
+
+  if (!credentialAccount) {
+    throw new Error('تعذّر العثور على بيانات تسجيل الدخول لهذا اللاعب')
+  }
+
+  const now = new Date()
+  await executeD1Batch(db, [
+    db
+      .update(accountTable)
+      .set({ password: passwordHash, updatedAt: now })
+      .where(
+        and(
+          eq(accountTable.userId, userId),
+          eq(accountTable.providerId, 'credential'),
+        ),
+      ),
+    db.delete(sessionTable).where(eq(sessionTable.userId, userId)),
+  ])
 }

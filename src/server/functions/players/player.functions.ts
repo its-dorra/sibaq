@@ -1,10 +1,13 @@
 import { createServerFn } from '@tanstack/react-start'
+import { hashPassword } from 'better-auth/crypto'
 import { z } from 'zod'
+import { resetPlayerPasswordSchema } from '#/schemas/auth.schema'
 import { paginationSchema } from '#/schemas/pagination.schema'
 import { managerMiddleware } from '#/server/auth/middleware'
 import {
   kickPlayerInDb,
   listRegisteredPlayers,
+  resetPlayerPasswordInDb,
 } from '#/server/db/queries/player.queries'
 import { getCompetitionDo } from '#/server/realtime/do-client'
 import { tryDeliverRealtimeEvent } from '#/server/realtime/outbox'
@@ -40,4 +43,13 @@ export const kickPlayer = createServerFn({ method: 'POST' })
     if (!eventId) return { ok: true, realtimePending: false }
     const realtimePending = await tryDeliverRealtimeEvent(eventId)
     return { ok: true, realtimePending }
+  })
+
+export const resetPlayerPassword = createServerFn({ method: 'POST' })
+  .middleware([managerMiddleware])
+  .validator(resetPlayerPasswordSchema)
+  .handler(async ({ data }) => {
+    const passwordHash = await hashPassword(data.newPassword)
+    await resetPlayerPasswordInDb(data.userId, passwordHash)
+    return { ok: true }
   })

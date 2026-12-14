@@ -32,6 +32,14 @@ export const registerSchema = z.object({
 
 export const bootstrapManagerSchema = registerSchema;
 
+export const resetPlayerPasswordSchema = z.object({
+  userId: z.string().min(1, "معرّف اللاعب مطلوب"),
+  newPassword: passwordSchema,
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type BootstrapManagerInput = z.infer<typeof bootstrapManagerSchema>;
+export type ResetPlayerPasswordInput = z.infer<
+  typeof resetPlayerPasswordSchema
+>;

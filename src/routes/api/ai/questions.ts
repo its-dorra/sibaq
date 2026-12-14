@@ -1,9 +1,9 @@
-import { env } from 'cloudflare:workers'
-import { createFileRoute } from '@tanstack/react-router'
-import { chat, toServerSentEventsResponse } from '@tanstack/ai'
-import { createGeminiChat } from '@tanstack/ai-gemini'
-import { getSessionUser } from '#/server/auth/session.server'
-import { suggestQuestionsTool } from '#/server/ai/question-tools.server'
+import { env } from "cloudflare:workers";
+import { createFileRoute } from "@tanstack/react-router";
+import { chat, toServerSentEventsResponse } from "@tanstack/ai";
+import { createGeminiChat } from "@tanstack/ai-gemini";
+import { getSessionUser } from "#/server/auth/session.server";
+import { suggestQuestionsTool } from "#/server/ai/question-tools.server";
 
 const MANAGER_QUESTION_SYSTEM_PROMPT = `أنت مساعد ذكي لمدير مسابقة "سباق" (Sibaq) العربية.
 مهمتك مساعدة المدير على صياغة واقتراح وتعديل أسئلة المسابقة بسرعة ودقة دون أن يضطر للنسخ واللصق.
@@ -30,70 +30,64 @@ const MANAGER_QUESTION_SYSTEM_PROMPT = `أنت مساعد ذكي لمدير مس
 - إذا أرسل المدير نصاً أو ملاحظات خام وطلب تحويلها إلى أسئلة، استخرج الأسئلة والخيارات وحدد الإجابات الصحيحة تلقائياً عبر الأداة.
 - إذا طلب المدير تعديل سؤال أو خيار اقترحته سابقاً، أعد استدعاء "suggest_questions" بالنسخة المعدلة.
 - إذا أرجعت الأداة أخطاء تحقق (accepted: false)، أصلحها فوراً وأعد استدعاء الأداة.
-- بعد نجاح الأداة، قدّم رداً عربياً مختصراً وواضحاً يخبر المدير بما تم تجهيزه وإمكانية تعديله أو إضافته للمسودات.`
+- بعد نجاح الأداة، قدّم رداً عربياً مختصراً وواضحاً يخبر المدير بما تم تجهيزه وإمكانية تعديله أو إضافته للمسودات.`;
 
-function getGeminiApiKey(): string | undefined {
-  const workerEnv = env as unknown as Record<string, string | undefined>
-  return (
-    workerEnv.GEMINI_API_KEY ||
-    workerEnv.GOOGLE_API_KEY ||
-    process.env.GEMINI_API_KEY ||
-    process.env.GOOGLE_API_KEY
-  )
+function getGeminiApiKey() {
+  return env.GEMINI_API_KEY;
 }
 
-export const Route = createFileRoute('/api/ai/questions')({
+export const Route = createFileRoute("/api/ai/questions")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const user = await getSessionUser(request.headers)
-        if (!user || user.role !== 'manager') {
+        const user = await getSessionUser(request.headers);
+        if (!user || user.role !== "manager") {
           return Response.json(
-            { error: 'هذه العملية متاحة لمدير المسابقة فقط' },
+            { error: "هذه العملية متاحة لمدير المسابقة فقط" },
             { status: 403 },
-          )
+          );
         }
 
-        const apiKey = getGeminiApiKey()
+        const apiKey = getGeminiApiKey();
         if (!apiKey) {
           return Response.json(
-            { error: 'مفتاح Gemini API غير مُعدّ على الخادم (GEMINI_API_KEY).' },
+            { error: "مفتاح Gemini API غير مُعدّ على الخادم (GEMINI_API_KEY)." },
             { status: 500 },
-          )
+          );
         }
 
-        let body: { messages?: unknown; threadId?: string }
+        let body: { messages?: unknown; threadId?: string };
         try {
           body = (await request.json()) as {
-            messages?: unknown
-            threadId?: string
-          }
+            messages?: unknown;
+            threadId?: string;
+          };
         } catch {
           return Response.json(
-            { error: 'صيغة الطلب غير صالحة' },
+            { error: "صيغة الطلب غير صالحة" },
             { status: 400 },
-          )
+          );
         }
 
         if (!Array.isArray(body.messages)) {
           return Response.json(
-            { error: 'قائمة الرسائل مطلوبة' },
+            { error: "قائمة الرسائل مطلوبة" },
             { status: 400 },
-          )
+          );
         }
 
-        const abortController = new AbortController()
+        const abortController = new AbortController();
         const stream = chat({
-          adapter: createGeminiChat('gemini-2.5-flash', apiKey),
-          messages: body.messages as Parameters<typeof chat>[0]['messages'],
+          adapter: createGeminiChat("gemini-3.8-flash", apiKey),
+          messages: body.messages as Parameters<typeof chat>[0]["messages"],
           threadId: body.threadId || crypto.randomUUID(),
           systemPrompts: [MANAGER_QUESTION_SYSTEM_PROMPT],
           tools: [suggestQuestionsTool],
           abortController,
-        })
+        });
 
-        return toServerSentEventsResponse(stream, { abortController })
+        return toServerSentEventsResponse(stream, { abortController });
       },
     },
   },
-})
+});

@@ -3,6 +3,7 @@ import {
   bootstrapManagerSchema,
   loginSchema,
   registerSchema,
+  resetPlayerPasswordSchema,
 } from './auth.schema'
 import {
   clientWsMessageSchema,
@@ -37,6 +38,24 @@ describe('Shared Zod schemas', () => {
         password: 'password123',
       }).success,
     ).toBe(true)
+    expect(
+      resetPlayerPasswordSchema.safeParse({
+        userId: 'p1',
+        newPassword: 'newpassword123',
+      }).success,
+    ).toBe(true)
+    expect(
+      resetPlayerPasswordSchema.safeParse({
+        userId: '',
+        newPassword: 'newpassword123',
+      }).success,
+    ).toBe(false)
+    expect(
+      resetPlayerPasswordSchema.safeParse({
+        userId: 'p1',
+        newPassword: '123',
+      }).success,
+    ).toBe(false)
   })
 
   test('question schema enforces MCQ and reranking rules', () => {

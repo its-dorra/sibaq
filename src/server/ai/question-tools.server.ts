@@ -85,3 +85,41 @@ export function validateAndNormalizeSuggestedQuestions(
 export const suggestQuestionsTool = suggestQuestionsDef.server(
   async ({ questions }) => validateAndNormalizeSuggestedQuestions(questions),
 )
+
+const ALLOWED_CLIENT_ROLES = new Set(['user', 'assistant', 'tool'])
+const MAX_CHAT_MESSAGES = 30
+const MAX_TEXT_CHARS = 16_000
+
+export function sanitizeChatMessages(rawMessages: unknown[]): unknown[] {
+  const filtered = rawMessages.filter((msg): msg is Record<string, unknown> => {
+    if (!msg || typeof msg !== 'object') return false
+    const role = (msg as { role?: unknown }).role
+    return typeof role === 'string' && ALLOWED_CLIENT_ROLES.has(role)
+  })
+
+  const bounded = filtered.slice(-MAX_CHAT_MESSAGES)
+
+  return bounded.map((msg) => {
+    const copy: Record<string, unknown> = { ...msg }
+    if (typeof copy.content === 'string' && copy.content.length > MAX_TEXT_CHARS) {
+      copy.content = copy.content.slice(0, MAX_TEXT_CHARS)
+    }
+    if (Array.isArray(copy.parts)) {
+      copy.parts = copy.parts.map((part) => {
+        if (
+          part &&
+          typeof part === 'object' &&
+          (part as { type?: unknown }).type === 'text' &&
+          typeof (part as { content?: unknown }).content === 'string'
+        ) {
+          const textPart = part as { type: 'text'; content: string }
+          return textPart.content.length > MAX_TEXT_CHARS
+            ? { ...textPart, content: textPart.content.slice(0, MAX_TEXT_CHARS) }
+            : textPart
+        }
+        return part
+      })
+    }
+    return copy
+  })
+}

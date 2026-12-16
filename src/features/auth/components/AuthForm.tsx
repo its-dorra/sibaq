@@ -19,10 +19,10 @@ import {
 
 interface AuthFormProps {
   mode: "login" | "register" | "setup";
-  hasManager?: boolean;
+  footerSlot?: React.ReactNode;
 }
 
-export function AuthForm({ mode, hasManager = true }: AuthFormProps) {
+export function AuthForm({ mode, footerSlot }: AuthFormProps) {
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -217,17 +217,7 @@ export function AuthForm({ mode, hasManager = true }: AuthFormProps) {
               </Link>
             </p>
           )}
-          {mode === "login" && !hasManager && (
-            <p>
-              إعداد أولي:{" "}
-              <Link
-                to="/setup"
-                className="font-semibold text-amber-700 hover:underline"
-              >
-                تعيين مدير المسابقة
-              </Link>
-            </p>
-          )}
+          {footerSlot}
         </div>
       </div>
     </div>

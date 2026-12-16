@@ -18,5 +18,5 @@ export const Route = createFileRoute("/setup")({
       throw redirect({ to: "/login" });
     }
   },
-  component: () => <AuthForm mode="setup" hasManager={false} />,
+  component: () => <AuthForm mode="setup" />,
 });

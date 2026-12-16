@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { calculateMcqScore } from './mcq'
-import { calculateRerankingScore } from './reranking'
+import { calculateRerankingScore, derangeRerankingOptions } from './reranking'
 import { getRankingPeriodBounds } from '../utils/timezone'
 
 describe('MCQ scoring', () => {
@@ -60,6 +60,25 @@ describe('Reranking scoring', () => {
         pointsPerCorrect: 1,
       }),
     ).toBe(0)
+  })
+
+  test('derangeRerankingOptions never leaves any item in its correctRank position', () => {
+    for (const count of [2, 3, 4, 5]) {
+      const options = Array.from({ length: count }, (_, idx) => ({
+        id: `opt-${idx + 1}`,
+        correctRank: idx + 1,
+        displayOrder: idx,
+      }))
+      const expectedIds = options.map((o) => o.id)
+
+      for (let run = 0; run < 25; run++) {
+        const shuffled = derangeRerankingOptions(options)
+        expect(shuffled.map((o) => o.id).sort()).toEqual([...expectedIds].sort())
+        for (let i = 0; i < count; i++) {
+          expect(shuffled[i]?.id !== expectedIds[i]).toBe(true)
+        }
+      }
+    }
   })
 })
 

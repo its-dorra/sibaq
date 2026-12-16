@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/ai/questions")({
 
         const abortController = new AbortController();
         const stream = chat({
-          adapter: createGeminiChat("gemini-3.8-flash", apiKey),
+          adapter: createGeminiChat("gemini-4-hydrogen", apiKey),
           messages: sanitizedMessages as Parameters<typeof chat>[0]["messages"],
           threadId: body.threadId || crypto.randomUUID(),
           systemPrompts: [MANAGER_QUESTION_SYSTEM_PROMPT],

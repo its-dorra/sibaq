@@ -1,9 +1,11 @@
-import { and, asc, count, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { ActiveQuestionDTO } from '#/schemas/competition.schema'
+import { derangeRerankingOptions } from '#/server/scoring/reranking'
 import type { PaginationInput } from '#/schemas/pagination.schema'
 import type {
   CreateQuestionInput,
+  ManagerQuestionGroup,
   UpdateQuestionInput,
 } from '#/schemas/question.schema'
 import { executeD1Batch, getDb, type Database } from '#/server/db'
@@ -67,24 +69,45 @@ async function ensureMainCompetition(db: Database) {
 }
 
 export async function listManagerQuestions(
-  pagination: PaginationInput = { page: 1, pageSize: 10 },
+  pagination: PaginationInput & { group?: ManagerQuestionGroup } = {
+    page: 1,
+    pageSize: 10,
+    group: 'drafts',
+  },
   db: Database = getDb(),
 ) {
   const offset = (pagination.page - 1) * pagination.pageSize
-  const [countRows, activeRows] = await Promise.all([
-    db.select({ total: count() }).from(questions),
-    db
-      .select({ id: questions.id })
-      .from(questions)
-      .where(eq(questions.status, 'active'))
-      .limit(1),
-  ])
+  const group = pagination.group ?? 'drafts'
+  const groupFilter =
+    group === 'drafts'
+      ? eq(questions.status, 'draft')
+      : ne(questions.status, 'draft')
+  const [countRows, draftCountRows, roundCountRows, activeRows] =
+    await Promise.all([
+      db.select({ total: count() }).from(questions).where(groupFilter),
+      db
+        .select({ total: count() })
+        .from(questions)
+        .where(eq(questions.status, 'draft')),
+      db
+        .select({ total: count() })
+        .from(questions)
+        .where(ne(questions.status, 'draft')),
+      db
+        .select({ id: questions.id })
+        .from(questions)
+        .where(eq(questions.status, 'active'))
+        .limit(1),
+    ])
   const total = countRows[0]?.total ?? 0
+  const draftCount = Number(draftCountRows[0]?.total ?? 0)
+  const roundCount = Number(roundCountRows[0]?.total ?? 0)
   const activeQuestionId = activeRows[0]?.id ?? null
 
   const rows = await db
     .select()
     .from(questions)
+    .where(groupFilter)
     .orderBy(desc(questions.createdAt))
     .limit(pagination.pageSize)
     .offset(offset)
@@ -95,6 +118,8 @@ export async function listManagerQuestions(
       page: pagination.page,
       pageSize: pagination.pageSize,
       total: Number(total),
+      draftCount,
+      roundCount,
       activeQuestionId,
     }
   }
@@ -158,6 +183,8 @@ export async function listManagerQuestions(
     page: pagination.page,
     pageSize: pagination.pageSize,
     total: Number(total),
+    draftCount,
+    roundCount,
     activeQuestionId,
   }
 }
@@ -389,13 +416,11 @@ export async function activateQuestionInDb(
     deadlineAtMs: deadlineMs,
     options:
       question.type === 'reranking'
-        ? [...options]
-            .sort(() => Math.random() - 0.5)
-            .map((option, index) => ({
-              id: option.id,
-              text: option.text,
-              displayOrder: index,
-            }))
+        ? derangeRerankingOptions(options).map((option, index) => ({
+            id: option.id,
+            text: option.text,
+            displayOrder: index,
+          }))
         : options.map((option) => ({
             id: option.id,
             text: option.text,

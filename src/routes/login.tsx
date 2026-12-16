@@ -1,6 +1,10 @@
+import { Suspense } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { AuthForm } from "#/features/auth/components/AuthForm";
+import {
+  SetupManagerLink,
+  SetupManagerLinkSkeleton,
+} from "#/features/auth/components/SetupManagerLink";
 import {
   currentUserQueryOptions,
   hasManagerQueryOptions,
@@ -8,16 +12,27 @@ import {
 
 export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context }) => {
-    const user = await context.queryClient.query(currentUserQueryOptions());
+    const user = await context.queryClient.ensureQueryData(
+      currentUserQueryOptions(),
+    );
     if (user) {
       throw redirect({ to: "/" });
     }
   },
-  loader: ({ context }) => context.queryClient.query(hasManagerQueryOptions()),
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData(hasManagerQueryOptions()),
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { data: hasManager } = useSuspenseQuery(hasManagerQueryOptions());
-  return <AuthForm mode="login" hasManager={hasManager} />;
+  return (
+    <AuthForm
+      mode="login"
+      footerSlot={
+        <Suspense fallback={<SetupManagerLinkSkeleton />}>
+          <SetupManagerLink />
+        </Suspense>
+      }
+    />
+  );
 }

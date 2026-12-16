@@ -3,6 +3,7 @@ import { paginationSchema } from '#/schemas/pagination.schema'
 import {
   closeQuestionSchema,
   createQuestionSchema,
+  managerQuestionGroupSchema,
   questionIdSchema,
   updateQuestionSchema,
 } from '#/schemas/question.schema'
@@ -20,7 +21,11 @@ import { tryDeliverRealtimeEvent } from '#/server/realtime/outbox'
 
 export const getManagerQuestions = createServerFn({ method: 'GET' })
   .middleware([managerMiddleware])
-  .validator(paginationSchema)
+  .validator(
+    paginationSchema.extend({
+      group: managerQuestionGroupSchema.default('drafts'),
+    }),
+  )
   .handler(async ({ data }) => listManagerQuestions(data))
 
 export const createQuestion = createServerFn({ method: 'POST' })

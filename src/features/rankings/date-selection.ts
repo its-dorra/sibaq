@@ -1,5 +1,6 @@
 import {
   dateKeyToLocalDate,
+  formatArabicDate,
   getDateKeyInTimeZone,
   localDateToDateKey,
 } from '#/lib/format'
@@ -40,4 +41,31 @@ export function getDefaultRankingSelection(
   }
 
   return filter
+}
+
+export function getRankingPeriodLabel(filter: RankingFilterInput): string {
+  const todayKey = getDateKeyInTimeZone()
+
+  if (filter.period === 'day') {
+    const dateKey = filter.date ?? todayKey
+    return formatArabicDate(dateKeyToLocalDate(dateKey), {
+      dateStyle: 'medium',
+    })
+  }
+
+  if (filter.period === 'week') {
+    const weekAnchor = dateKeyToLocalDate(filter.weekDate ?? todayKey)
+    const weekStart = new Date(weekAnchor)
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay())
+    const weekEnd = new Date(weekStart)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    return `${formatArabicDate(weekStart, { dateStyle: 'short' })} - ${formatArabicDate(weekEnd, { dateStyle: 'short' })}`
+  }
+
+  const monthKey = filter.month ?? todayKey.slice(0, 7)
+  const monthDate = dateKeyToLocalDate(`${monthKey}-01`)
+  return new Intl.DateTimeFormat('ar-DZ', {
+    month: 'long',
+    year: 'numeric',
+  }).format(monthDate)
 }

@@ -337,6 +337,23 @@ describe('End-to-end DB & Business Logic Integration', () => {
     expect(pageWithActiveQuestion.items[0].status).toBe('draft')
     expect(pageWithActiveQuestion.activeQuestionId).toBe(q1.id)
 
+    const draftQuestions = await listManagerQuestions(
+      { page: 1, pageSize: 10, group: 'drafts' },
+      db,
+    )
+    const publishedRounds = await listManagerQuestions(
+      { page: 1, pageSize: 10, group: 'rounds' },
+      db,
+    )
+    expect(draftQuestions.items.map((question) => question.status)).toEqual([
+      'draft',
+    ])
+    expect(draftQuestions.draftCount).toBe(1)
+    expect(draftQuestions.roundCount).toBe(1)
+    expect(publishedRounds.items.map((question) => question.status)).toEqual([
+      'active',
+    ])
+
     await expect(activateQuestionInDb(q3.id, db)).rejects.toThrow()
   })
 

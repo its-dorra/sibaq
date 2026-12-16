@@ -1,54 +1,35 @@
 import { useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Edit3, Play, Square, Trash2, XCircle } from 'lucide-react'
+import { FileText, History } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '#/components/ui/alert-dialog'
 import { ErrorAlert } from '#/components/ui/error-alert'
 import { PaginationControls } from '#/components/ui/pagination-controls'
 import { formatArabicNumber } from '#/lib/format'
+import type { ManagerQuestionGroup } from '#/schemas/question.schema'
 import {
   useCloseQuestion,
   useDeleteQuestion,
   usePublishQuestion,
 } from '../hooks/use-question-mutations'
 import { managerQuestionsQueryOptions } from '../query-options'
-import { QuestionForm } from './QuestionForm'
+import {
+  QuestionActionDialog,
+  type PendingQuestionAction,
+} from './QuestionActionDialog'
+import { QuestionCard, type QuestionItem } from './QuestionCard'
 
-const STATUS_LABELS = {
-  draft: 'مسودة',
-  active: 'نشط الآن',
-  closed: 'مغلق',
-  evaluating: 'بانتظار التقييم',
-  completed: 'مكتمل',
-  cancelled: 'ملغى',
-} as const
-
-const TYPE_LABELS = {
-  mcq: 'اختيار من متعدد',
-  open_ended: 'سؤال مفتوح',
-  reranking: 'إعادة ترتيب',
-} as const
-
-export function QuestionList() {
+export function QuestionList({
+  onEdit,
+}: {
+  onEdit: (question: QuestionItem) => void
+}) {
   const [page, setPage] = useState(1)
+  const [group, setGroup] = useState<ManagerQuestionGroup>('drafts')
   const { data } = useSuspenseQuery(
-    managerQuestionsQueryOptions({ page, pageSize: 10 }),
+    managerQuestionsQueryOptions({ page, pageSize: 10, group }),
   )
-  type QuestionItem = (typeof data.items)[number]
-  type PendingAction =
-    | { type: 'cancel'; question: QuestionItem }
-    | { type: 'delete'; question: QuestionItem }
-  const [editing, setEditing] = useState<QuestionItem | null>(null)
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
+  const [pendingAction, setPendingAction] =
+    useState<PendingQuestionAction | null>(null)
   const publishMutation = usePublishQuestion()
   const deleteMutation = useDeleteQuestion()
   const closeMutation = useCloseQuestion()
@@ -61,8 +42,8 @@ export function QuestionList() {
       : pendingAction?.type === 'delete'
         ? deleteMutation.error
         : null
-  const confirmPendingAction = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault()
+
+  const confirmPendingAction = () => {
     if (!pendingAction) return
 
     if (pendingAction.type === 'delete') {
@@ -77,25 +58,37 @@ export function QuestionList() {
     }
   }
 
-  if (editing) {
-    return (
-      <QuestionForm
-        initialQuestion={editing}
-        onDone={() => setEditing(null)}
-      />
-    )
-  }
-
-  if (data.items.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500">
-        لا توجد أسئلة مضافة بعد. ابدأ بإنشاء أول سؤال من النموذج أعلاه.
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <div
+        role="tablist"
+        aria-label="تصنيف أسئلة المسابقة"
+        className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1"
+      >
+        <QuestionGroupTab
+          selected={group === 'drafts'}
+          icon={<FileText aria-hidden="true" className="h-4 w-4" />}
+          count={data.draftCount}
+          onClick={() => {
+            setPage(1)
+            setGroup('drafts')
+          }}
+        >
+          المسودات
+        </QuestionGroupTab>
+        <QuestionGroupTab
+          selected={group === 'rounds'}
+          icon={<History aria-hidden="true" className="h-4 w-4" />}
+          count={data.roundCount}
+          onClick={() => {
+            setPage(1)
+            setGroup('rounds')
+          }}
+        >
+          الجولات المنشورة
+        </QuestionGroupTab>
+      </div>
+
       <ErrorAlert
         error={
           publishMutation.error ??
@@ -120,162 +113,48 @@ export function QuestionList() {
           تلقائياً.
         </p>
       )}
-      {data.items.map((q) => (
-        <div
-          key={q.id}
-          className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full bg-teal-50 px-3 py-1 font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
-                  {TYPE_LABELS[q.type]}
-                </span>
-                <span
-                  className={`rounded-full px-3 py-1 font-semibold ${
-                    q.status === 'active'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : q.status === 'evaluating'
-                        ? 'bg-amber-100 text-amber-800'
-                        : q.status === 'cancelled'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
-                  }`}
-                >
-                  {STATUS_LABELS[q.status]}
-                </span>
-                <span className="text-zinc-500">
-                  المدة: {formatArabicNumber(q.timeLimitSeconds)} ثانية
-                </span>
-              </div>
-              <p className="font-medium text-zinc-900 dark:text-zinc-100">
-                {q.content}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {q.status === 'draft' && (
-                <>
-                  <Button
-                    size="sm"
-                    disabled={hasActive || publishMutation.isPending}
-                    onClick={() => publishMutation.mutate(q.id)}
-                    className="bg-teal-700 hover:bg-teal-800 text-white"
-                  >
-                    <Play className="h-4 w-4 ms-1" />
-                    نشر السؤال
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setEditing(q)}
-                  >
-                    <Edit3 className="h-4 w-4 ms-1" />
-                    تعديل
-                  </Button>
-                </>
-              )}
-
-              {q.status === 'active' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={closeMutation.isPending}
-                    onClick={() =>
-                      closeMutation.mutate({
-                        questionId: q.id,
-                        reason: 'manual',
-                      })
-                    }
-                  >
-                    <Square className="h-4 w-4 ms-1" />
-                    إنهاء الآن
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={actionPending}
-                    onClick={() => setPendingAction({ type: 'cancel', question: q })}
-                  >
-                    <XCircle className="h-4 w-4 ms-1" />
-                    إلغاء وخصم النقاط
-                  </Button>
-                </>
-              )}
-
-              {(q.status === 'closed' ||
-                q.status === 'evaluating' ||
-                q.status === 'completed') && (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={actionPending}
-                  onClick={() => setPendingAction({ type: 'cancel', question: q })}
-                >
-                  <XCircle className="h-4 w-4 ms-1" />
-                  إلغاء وخصم النقاط
-                </Button>
-              )}
-
-              {q.status !== 'active' && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={actionPending}
-                  aria-label={`حذف السؤال: ${q.content}`}
-                  onClick={() => setPendingAction({ type: 'delete', question: q })}
-                >
-                  <Trash2 className="h-4 w-4 text-red-500" />
-                  حذف السؤال
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
+      {data.items.map((question) => (
+        <QuestionCard
+          key={question.id}
+          question={question}
+          hasActive={hasActive}
+          publishPending={publishMutation.isPending}
+          actionPending={actionPending}
+          onPublish={(id) => publishMutation.mutate(id)}
+          onEdit={onEdit}
+          onClose={(id) =>
+            closeMutation.mutate({ questionId: id, reason: 'manual' })
+          }
+          onCancel={(q) => setPendingAction({ type: 'cancel', question: q })}
+          onDelete={(q) => setPendingAction({ type: 'delete', question: q })}
+        />
       ))}
 
-      <AlertDialog
-        open={pendingAction !== null}
-        onOpenChange={(open) => {
-          if (!open && !actionPending) setPendingAction(null)
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {pendingAction?.type === 'delete'
-                ? 'حذف السؤال نهائياً؟'
-                : 'إلغاء السؤال وخصم النقاط؟'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingAction?.type === 'delete'
-                ? pendingAction.question.status === 'draft'
-                  ? 'سيتم حذف المسودة نهائياً. لا يمكن التراجع عن هذا الإجراء.'
-                  : 'سيؤدي حذف السؤال نهائياً إلى حذف الإجابات وسحب نقاطه من ترتيب اللاعبين. لا يمكن التراجع عن هذا الإجراء.'
-                : 'سيؤدي إلغاء السؤال إلى سحب النقاط المكتسبة منه من ترتيب اللاعبين.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <ErrorAlert error={actionError} />
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={actionPending}>
-              العودة
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={actionPending}
-              onClick={confirmPendingAction}
-            >
-              {actionPending
-                ? 'جارٍ التنفيذ'
-                : pendingAction?.type === 'delete'
-                  ? pendingAction.question.status === 'draft'
-                    ? 'حذف المسودة'
-                    : 'حذف السؤال'
-                  : 'إلغاء وخصم النقاط'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {data.items.length === 0 && (
+        <div
+          role="tabpanel"
+          className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center"
+        >
+          <p className="font-semibold text-foreground">
+            {group === 'drafts'
+              ? 'لا توجد مسودات حالياً'
+              : 'لا توجد جولات منشورة بعد'}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {group === 'drafts'
+              ? 'أنشئ سؤالاً جديداً وسيظهر هنا حتى تنشره.'
+              : 'بعد نشر السؤال، ستتمكن من متابعة جولته هنا.'}
+          </p>
+        </div>
+      )}
+
+      <QuestionActionDialog
+        pendingAction={pendingAction}
+        isPending={actionPending}
+        error={actionError}
+        onClose={() => setPendingAction(null)}
+        onConfirm={confirmPendingAction}
+      />
 
       <PaginationControls
         page={data.page}
@@ -284,5 +163,46 @@ export function QuestionList() {
         onPageChange={setPage}
       />
     </div>
+  )
+}
+
+function QuestionGroupTab({
+  selected,
+  icon,
+  count,
+  onClick,
+  children,
+}: {
+  selected: boolean
+  icon: React.ReactNode
+  count: number
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      variant={selected ? 'default' : 'ghost'}
+      className={`min-h-11 w-full justify-center gap-2 ${
+        selected
+          ? 'bg-teal-700 text-white hover:bg-teal-800'
+          : 'text-muted-foreground'
+      }`}
+      onClick={onClick}
+    >
+      {icon}
+      <span>{children}</span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-xs ${
+          selected
+            ? 'bg-white/20 text-white'
+            : 'bg-background text-muted-foreground'
+        }`}
+      >
+        {formatArabicNumber(count)}
+      </span>
+    </Button>
   )
 }

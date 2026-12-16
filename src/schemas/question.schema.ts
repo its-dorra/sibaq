@@ -81,5 +81,8 @@ export const closeQuestionSchema = z.object({
   reason: z.enum(['manual', 'cancelled']),
 })
 
+export const managerQuestionGroupSchema = z.enum(['drafts', 'rounds'])
+
 export type CreateQuestionInput = z.infer<typeof createQuestionSchema>
 export type UpdateQuestionInput = z.infer<typeof updateQuestionSchema>
+export type ManagerQuestionGroup = z.infer<typeof managerQuestionGroupSchema>
